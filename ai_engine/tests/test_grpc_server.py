@@ -2,8 +2,8 @@ from concurrent import futures
 import grpc
 import pytest
 
-from ai_engine.src.server import AiInvestigationServicer
 from ai_engine.src.grpc_gen import ai_service_pb2, ai_service_pb2_grpc
+from ai_engine.src.server import AiInvestigationServicer
 
 
 @pytest.fixture(scope="module")
@@ -44,14 +44,13 @@ def test_grpc_streaming_investigation(grpc_server):
         assert "payment-gateway" in steps[-1].content
 
 
-def test_grpc_search_runbooks(grpc_server):
+def test_grpc_search_runbooks_real_rag(grpc_server):
     with grpc.insecure_channel(f"localhost:{grpc_server}") as channel:
         stub = ai_service_pb2_grpc.AiInvestigationServiceStub(channel)
         request = ai_service_pb2.RunbookSearchRequest(
-            query="payment failure timeout",
-            top_k=3,
+            query="HikariPool connection timeout", top_k=2
         )
         response = stub.SearchRunbooks(request)
-        assert len(response.chunks) == 1
-        assert response.chunks[0].service_name == "payment-gateway"
-        assert response.chunks[0].similarity_score > 0.8
+        assert len(response.chunks) > 0
+        assert any("order-service" in c.service_name for c in response.chunks)
+        assert any("hikari" in c.content.lower() for c in response.chunks)

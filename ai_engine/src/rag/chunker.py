@@ -45,6 +45,15 @@ class MarkdownRunbookChunker:
             if not sec_clean:
                 continue
 
+            # Skip sections that have no content other than headers
+            body_lines = [
+                line.strip()
+                for line in sec_clean.splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+            if not body_lines:
+                continue
+
             # Extract section header
             first_line = sec_clean.splitlines()[0]
             sec_title = re.sub(r"^#{1,3}\s*", "", first_line).strip()
