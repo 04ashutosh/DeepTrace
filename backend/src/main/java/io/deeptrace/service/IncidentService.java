@@ -1,18 +1,21 @@
 package io.deeptrace.service;
 
+import io.deeptrace.dto.InvestigationStepDto;
 import io.deeptrace.entity.IncidentEntity;
-import io.deeptrace.repository.IncidentRepository;
 import io.deeptrace.grpc.AiInvestigationServiceGrpc;
 import io.deeptrace.grpc.InvestigationRequest;
 import io.deeptrace.grpc.InvestigationStepResponse;
+import io.deeptrace.repository.IncidentRepository;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
 import io.grpc.stub.StreamObserver;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,7 +49,7 @@ public class IncidentService {
     }
 
     /**
-     * Calls Python AI Engine over gRPC and streams response chunks to client via SSE.
+     * Calls Python AI Engine over gRPC and streams structured step DTOs to client via SSE.
      */
     public SseEmitter streamInvestigation(UUID incidentId) {
         SseEmitter emitter = new SseEmitter(180_000L); // 3-minute timeout
@@ -75,17 +78,28 @@ public class IncidentService {
             @Override
             public void onNext(InvestigationStepResponse step) {
                 try {
+                    InvestigationStepDto dto = new InvestigationStepDto(
+                            step.getIncidentId(),
+                            step.getStepType().name(),
+                            step.getContent(),
+                            step.getToolName(),
+                            step.getToolInputJson(),
+                            step.getToolOutputJson(),
+                            step.getTimestampEpochMs()
+                    );
+
                     emitter.send(SseEmitter.event()
                             .name("step")
-                            .data(step.getContent()));
+                            .data(dto, MediaType.APPLICATION_JSON));
 
-                    // If final conclusion, update incident root cause
                     if ("CONCLUSION".equals(step.getStepType().name())) {
                         incident.setRootCause(step.getContent());
                         incident.setStatus("RESOLVED");
+                        incident.setResolvedAt(Instant.now());
                         incidentRepository.save(incident);
                     }
                 } catch (IOException e) {
+                    channel.shutdown();
                     emitter.completeWithError(e);
                 }
             }

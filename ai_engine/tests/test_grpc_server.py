@@ -38,10 +38,20 @@ def test_grpc_streaming_investigation(grpc_server):
         stream = stub.Investigate(request)
         steps = list(stream)
 
-        assert len(steps) == 5
+        assert len(steps) >= 10
         assert steps[0].step_type == ai_service_pb2.StepType.THOUGHT
         assert steps[-1].step_type == ai_service_pb2.StepType.CONCLUSION
-        assert "payment-gateway" in steps[-1].content
+
+        actions = [
+            s.tool_name for s in steps if s.step_type == ai_service_pb2.StepType.ACTION
+        ]
+        assert actions == [
+            "query_trace_spans",
+            "analyze_critical_path",
+            "get_service_dependencies",
+            "search_runbooks",
+        ]
+        assert "Root Cause Identified:" in steps[-1].content
 
 
 def test_grpc_search_runbooks_real_rag(grpc_server):
