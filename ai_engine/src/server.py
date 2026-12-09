@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Optional
 import grpc
 
+from ai_engine.src.agent.llm_planner import create_default_planner
 from ai_engine.src.agent.react_agent import ReActInvestigationAgent
 from ai_engine.src.agent.tools import create_default_tool_registry
 from ai_engine.src.grpc_gen import ai_service_pb2, ai_service_pb2_grpc
@@ -18,7 +19,10 @@ class AiInvestigationServicer(ai_service_pb2_grpc.AiInvestigationServiceServicer
     def __init__(self, runbooks_dir: Optional[Path] = None):
         self.retriever = RunbookRetriever(runbooks_dir)
         self.tool_registry = create_default_tool_registry(retriever=self.retriever)
-        self.agent = ReActInvestigationAgent(tool_registry=self.tool_registry)
+        self.agent = ReActInvestigationAgent(
+            tool_registry=self.tool_registry,
+            planner=create_default_planner(),
+        )
 
     def CheckHealth(self, request, context):
         return ai_service_pb2.HealthResponse(status="SERVING", version="1.0.0")
