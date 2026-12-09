@@ -144,7 +144,7 @@ def load_default_benchmark_scenarios() -> List[FailureScenario]:
                 "search_runbooks",
             ],
             expected_keywords_in_conclusion=["order-service", "HikariPool", "postgres-primary"],
-            expected_runbook_match="Database Connection Pool",
+            expected_runbook_match="PostgreSQL Connection Pool",
         ),
         FailureScenario(
             scenario_id="eval-cache-miss-storm-03",
