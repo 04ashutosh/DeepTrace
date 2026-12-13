@@ -44,4 +44,5 @@ _SUCCESS
 # Frontend
 node_modules/
 frontend/dist/
+*.tsbuildinfo
 
