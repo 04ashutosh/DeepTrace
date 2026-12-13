@@ -40,3 +40,8 @@ data/lakehouse/*
 _SUCCESS
 ._SUCCESS.crc
 .env
+
+# Frontend
+node_modules/
+frontend/dist/
+
